@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WireRoute: one strand through every edge of a 3D mesh</title>
+<meta name="description" content="WireRoute routes a single continuous strand along every edge of a 3D mesh, right in your browser. Euler circuits, A-trails and spanning-tree routes, independently verified and animated. The routing problem behind DNA wireframe nanostructures.">
+<meta property="og:title" content="WireRoute: one strand, every edge">
+<meta property="og:description" content="Upload a 3D mesh and watch a single strand trace every edge. Euler circuits, A-trails and spanning-tree routing, verified in your browser.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#07090f">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+<a class="skip" href="#studio">Skip to the tool</a>
+
+<header class="topbar" id="top">
+  <a class="brand" href="#top" aria-label="WireRoute home">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M6 24 L16 6 L26 24 Z" fill="none" stroke="#3a4774" stroke-width="2"/><path d="M8.5 22.5 L16 9 L23.5 22.5 Z" fill="none" stroke="url(#bg1)" stroke-width="2.6" stroke-linejoin="round"/><defs><linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d8d"/><stop offset=".5" stop-color="#ffb547"/><stop offset="1" stop-color="#5ef0c8"/></linearGradient></defs></svg>
+    <span>WireRoute</span>
+  </a>
+  <nav class="links" aria-label="Sections">
+    <a href="#idea">The idea</a>
+    <a href="#why">Why DNA</a>
+    <a href="#methods">Methods</a>
+    <a href="#studio">Try it</a>
+    <a href="#how">How it works</a>
+    <a href="#bench">Results</a>
+  </nav>
+  <a class="btn ghost sm" id="ghLink" href="https://github.com/1sakshm/wireroute" target="_blank" rel="noopener">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+    <span>GitHub</span>
+  </a>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-copy reveal">
+    <p class="eyebrow"><span class="pulse"></span> Graph routing for 3D wireframes · runs in your browser</p>
+    <h1>One strand.<br><span class="grad">Every edge.</span></h1>
+    <p class="lede">Give WireRoute any 3D mesh. It finds a <b>single continuous path</b> that runs along every edge, checks that the path is correct, and animates it. That's the routing problem scientists solve when they fold one long DNA strand into a wireframe shape.</p>
+    <div class="cta">
+      <a class="btn primary" href="#studio">Try it on a mesh <span aria-hidden="true">→</span></a>
+      <a class="btn ghost" href="#idea">Explain it in 60 seconds</a>
+    </div>
+    <ul class="facts">
+      <li><b>4</b><span>routing methods</span></li>
+      <li><b>9</b><span>built-in meshes, plus your own OBJ / PLY</span></li>
+      <li><b>100%</b><span>of routes checked by an independent verifier</span></li>
+    </ul>
+  </div>
+  <div class="hero-stage reveal" style="--d:.15s">
+    <div class="hero-canvas-wrap"><canvas id="heroCanvas" aria-label="Animated 3D mesh with a glowing strand tracing every edge"></canvas></div>
+    <div class="hero-caption" aria-live="polite">
+      <span class="dot"></span>
+      <span id="heroCaption">Loading…</span>
+    </div>
+    <div class="hero-legend">
+      <span><i class="lg strand"></i>the strand</span>
+      <span><i class="lg wire"></i>mesh edges</span>
+      <span><i class="lg odd"></i>odd corners</span>
+    </div>
+  </div>
+  <a class="scroll-cue" href="#idea" aria-label="Scroll to the explanation"><span></span></a>
+</section>
+
+<!-- THE IDEA -->
+<section class="band" id="idea">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">01 · The idea</p>
+      <h2>A mesh is a map of roads. WireRoute finds one drive that covers every road.</h2>
+      <p class="sub">3D models are made of flat faces joined along edges. Strip away the faces and what's left is a network of corners and edges, a <em>graph</em>. The question WireRoute answers: can one unbroken line trace every edge, and if so, how?</p>
+    </div>
+    <div class="stepper reveal" data-stage="0">
+      <div class="step-tabs" role="tablist" aria-label="From mesh to strand">
+        <button role="tab" data-step="0" class="on"><i>1</i><span><b>Start with a mesh</b><small>a cube: 6 faces, 12 edges, 8 corners</small></span></button>
+        <button role="tab" data-step="1"><i>2</i><span><b>Keep only the edges</b><small>the number on each corner is its degree: how many edges meet there</small></span></button>
+        <button role="tab" data-step="2"><i>3</i><span><b>Route one strand</b><small>one closed line that runs along every edge</small></span></button>
+      </div>
+      <div class="step-stage">
+        <svg id="stepSvg" role="img" aria-label="A cube drawn flat, then its edge graph with corner degrees, then a single strand tracing every edge"></svg>
+        <div class="step-note"><span id="stepCount">0 / 24 edge passes</span><span class="mute">Every corner of a cube has 3 edges, an odd number, so the strand has to run along each edge twice. You'll see why below.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- WHY DNA -->
+<section class="band alt" id="why">
+  <div class="wrap two-col">
+    <div class="reveal">
+      <p class="kicker">02 · Why this matters</p>
+      <h2>Scientists build tiny shapes out of DNA by routing one long strand.</h2>
+      <p>In <b>DNA origami</b>, one long DNA strand, the <span class="hl a">scaffold</span>, is folded into a shape by hundreds of short strands called <span class="hl b">staples</span>. Each staple sticks to two parts of the scaffold and pins them together.</p>
+      <p>For <b>wireframe</b> designs (hollow shapes made of struts, like a geodesic dome a few tens of nanometres across), every edge of the 3D mesh becomes a DNA helix. The scaffold has to visit every edge in one unbroken path. <b>Choosing that path is a graph problem</b>, and it is exactly what WireRoute solves.</p>
+      <div class="callouts">
+        <div><b>~7,249</b><span>bases in the M13mp18 scaffold strand, a common choice</span></div>
+        <div><b>×1 or ×2</b><span>times the scaffold runs along each edge, depending on the method</span></div>
+        <div><b>nm</b><span>scale: a 42-base-pair edge is about 14 nm long</span></div>
+      </div>
+      <p class="mute small">WireRoute only does the routing step, the graph part. It doesn't design DNA sequences or helix geometry. Research tools such as DNAforge do the full pipeline (see <a href="#about">About</a>).</p>
+    </div>
+    <div class="scaffold reveal" style="--d:.1s">
+      <svg id="scaffoldSvg" role="img" aria-label="A loose strand folds into a triangle wireframe as you scroll, then short staple strands appear to pin it in place"></svg>
+      <div class="sc-labels" data-p="start">
+        <span class="s0">Scroll: a loose scaffold strand…</span>
+        <span class="s1">…is routed along every edge…</span>
+        <span class="s2">…and staples lock it into shape.</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- DEGREE RULE -->
+<section class="band" id="rule">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">03 · The rule that decides everything</p>
+      <h2>Count the edges at each corner. Even or odd changes everything.</h2>
+      <p class="sub">In 1736 Leonhard Euler showed that a closed path can use every edge <b>exactly once</b> only if every corner has an <span class="pill even">even</span> number of edges. Each time the path arrives at a corner, it must also leave, so edges at a corner get used up in pairs. One <span class="pill odd">odd</span> corner and it's impossible.</p>
+    </div>
+    <div class="deg-grid">
+      <figure class="deg-card reveal">
+        <svg id="degOcta" role="img" aria-label="Octahedron graph, every corner degree 4, one strand uses each edge once"></svg>
+        <figcaption>
+          <span class="tagline even">All corners even (4)</span>
+          <b>Octahedron: each edge once</b>
+          <span class="count" id="degOctaCount">0 passes · 12 edges</span>
+        </figcaption>
+      </figure>
+      <figure class="deg-card reveal" style="--d:.1s">
+        <svg id="degCube" role="img" aria-label="Cube graph, every corner degree 3, the strand runs along each edge twice"></svg>
+        <figcaption>
+          <span class="tagline odd">All corners odd (3)</span>
+          <b>Cube: each edge twice</b>
+          <span class="count" id="degCubeCount">0 passes · 12 edges</span>
+        </figcaption>
+      </figure>
+    </div>
+    <div class="center reveal"><button class="btn ghost" id="degReplay">↻ Replay both</button></div>
+  </div>
+</section>
+
+<!-- METHODS -->
+<section class="band alt" id="methods">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">04 · Four ways to route</p>
+      <h2>WireRoute has four routers. <em>Auto</em> picks the best one for your mesh.</h2>
+      <p class="sub">Each card shows a real route computed by the same code as the 3D tool. Hover over a card to replay it.</p>
+    </div>
+    <div class="mcards">
+      <article class="mcard reveal">
+        <svg id="mAtrail" role="img" aria-label="A-trail route on the octahedron"></svg>
+        <div class="mbody">
+          <div class="mtop"><h3>A-trail</h3><span class="badge good">best when possible</span></div>
+          <p>Uses every edge once <b>and never crosses itself at a corner</b>: at each corner it turns onto a neighbouring edge. That matters for DNA, because strands can't pass through each other.</p>
+          <dl><dt>Needs</dt><dd>all corners even, a proper surface</dd><dt>Edge passes</dt><dd>×1</dd><dt>Known from</dt><dd>Benson et al., <i>Nature</i> 2015</dd></dl>
+          <p class="mstat" data-stat></p>
+        </div>
+      </article>
+      <article class="mcard reveal" style="--d:.06s">
+        <svg id="mEuler" role="img" aria-label="Euler circuit on the octahedron, with crossing corners circled"></svg>
+        <div class="mbody">
+          <div class="mtop"><h3>Euler circuit</h3><span class="badge">classic</span></div>
+          <p>Hierholzer's algorithm, from 1873: walk until you get stuck, then splice in loops from corners that still have unused edges. Fast and always correct, but it ignores <b>how</b> it turns, so it can cross itself (circled).</p>
+          <dl><dt>Needs</dt><dd>all corners even</dd><dt>Edge passes</dt><dd>×1</dd><dt>Speed</dt><dd>linear in edges</dd></dl>
+          <p class="mstat" data-stat></p>
+        </div>
+      </article>
+      <article class="mcard reveal" style="--d:.12s">
+        <svg id="mSpan" role="img" aria-label="Spanning-tree route on the cube, tree edges highlighted"></svg>
+        <div class="mbody">
+          <div class="mtop"><h3>Spanning tree</h3><span class="badge warm">always works</span></div>
+          <p>Pick a <span class="hl c">tree</span> that touches every corner, then walk around it like tracing a hand. Tree edges get passed twice. Every other edge is reached from both ends, and the two halves meet in the middle.</p>
+          <dl><dt>Needs</dt><dd>one connected piece</dd><dt>Edge passes</dt><dd>×2</dd><dt>Known from</dt><dd>Veneziano et al., <i>Science</i> 2016</dd></dl>
+          <p class="mstat" data-stat></p>
+        </div>
+      </article>
+      <article class="mcard reveal" style="--d:.18s">
+        <svg id="mCycles" role="img" aria-label="Unmerged corner-turn cycles on the octahedron, each in its own colour"></svg>
+        <div class="mbody">
+          <div class="mtop"><h3>Unmerged cycles</h3><span class="badge">search start</span></div>
+          <p>Fix every corner's turns and the edges fall apart into several closed loops, each shown in its own colour. The A-trail search starts here, then flips corners to <b>merge loops</b> until only one is left.</p>
+          <dl><dt>Needs</dt><dd>all corners even</dd><dt>Edge passes</dt><dd>×1, several strands</dd><dt>Used for</dt><dd>seeing the search</dd></dl>
+          <p class="mstat" data-stat></p>
+        </div>
+      </article>
+    </div>
+
+    <div class="corners reveal">
+      <div class="corners-copy">
+        <h3>Why corners matter</h3>
+        <p>At a corner with 4 edges, a strand passing through twice can pair the edges in three ways. Two of them turn onto <b>neighbouring</b> edges, so the strand never crosses itself. The third crosses over itself. A-trails only allow the first two, and WireRoute's verifier checks every corner.</p>
+      </div>
+      <div class="corner-row">
+        <figure><svg viewBox="-60 -60 120 120" class="cn ok"><g class="spokes"><line x1="0" y1="0" x2="-42" y2="-42"/><line x1="0" y1="0" x2="42" y2="-42"/><line x1="0" y1="0" x2="42" y2="42"/><line x1="0" y1="0" x2="-42" y2="42"/></g><path class="t1" d="M-42 -42 Q0 -8 42 -42"/><path class="t2" d="M-42 42 Q0 8 42 42"/><circle r="5"/></svg><figcaption><b class="okc">✓</b> turn to neighbour</figcaption></figure>
+        <figure><svg viewBox="-60 -60 120 120" class="cn ok"><g class="spokes"><line x1="0" y1="0" x2="-42" y2="-42"/><line x1="0" y1="0" x2="42" y2="-42"/><line x1="0" y1="0" x2="42" y2="42"/><line x1="0" y1="0" x2="-42" y2="42"/></g><path class="t1" d="M-42 -42 Q-8 0 -42 42"/><path class="t2" d="M42 -42 Q8 0 42 42"/><circle r="5"/></svg><figcaption><b class="okc">✓</b> turn to neighbour</figcaption></figure>
+        <figure><svg viewBox="-60 -60 120 120" class="cn bad"><g class="spokes"><line x1="0" y1="0" x2="-42" y2="-42"/><line x1="0" y1="0" x2="42" y2="-42"/><line x1="0" y1="0" x2="42" y2="42"/><line x1="0" y1="0" x2="-42" y2="42"/></g><path class="t1" d="M-42 -42 L42 42"/><path class="t2" d="M42 -42 L-42 42"/><circle r="5"/></svg><figcaption><b class="badc">✕</b> crosses itself</figcaption></figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STUDIO -->
+<section class="band studio-band" id="studio">
+  <div class="wrap wide">
+    <div class="sec-head reveal">
+      <p class="kicker">05 · Try it</p>
+      <h2>Route any mesh, live.</h2>
+      <p class="sub">Pick a shape or drop in your own <code>.obj</code> or <code>.ply</code>. Your file never leaves your computer: everything runs in this tab. Drag to rotate, scroll to zoom.</p>
+    </div>
+
+    <div class="studio">
+      <aside class="panel controls" aria-label="Controls">
+        <div class="group">
+          <div class="glabel"><i>1</i> Pick a mesh</div>
+          <div class="shapes" id="shapes" role="radiogroup" aria-label="Built-in meshes"></div>
+          <label class="drop" id="drop">
+            <input type="file" id="file" accept=".obj,.ply">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span><b>Upload OBJ or PLY</b><small>or drop a file on the viewer</small></span>
+          </label>
+        </div>
+        <div class="group">
+          <div class="glabel"><i>2</i> Choose a method</div>
+          <div class="methods" id="methods-seg" role="radiogroup" aria-label="Routing method"></div>
+          <p class="mdesc" id="mdesc"></p>
+          <div class="tree-opt" id="treeOpt" hidden>
+            <span>Tree</span>
+            <div class="seg" id="treeSeg">
+              <button data-tree="bfs" class="on" title="Breadth-first: grows outwards in rings">BFS</button>
+              <button data-tree="dfs" title="Depth-first: long winding branches">DFS</button>
+              <button data-tree="kruskal" title="Shortest edges first (Kruskal)">Shortest</button>
+            </div>
+          </div>
+        </div>
+        <div class="group">
+          <div class="glabel"><i>3</i> Display</div>
+          <div class="toggles">
+            <label><input type="checkbox" data-show="faces" checked><span>Faces</span></label>
+            <label><input type="checkbox" data-show="wire" checked><span>Edges</span></label>
+            <label><input type="checkbox" data-show="odd" checked><span>Odd corners</span></label>
+            <label><input type="checkbox" data-show="tree"><span>Spanning tree</span></label>
+            <label><input type="checkbox" id="autorot" checked><span>Auto-rotate</span></label>
+          </div>
+        </div>
+      </aside>
+
+      <div class="stage" id="stage">
+        <canvas id="studioCanvas" aria-label="3D view of the mesh and its route"></canvas>
+        <div class="hud tl">
+          <div class="mname" id="mname">—</div>
+          <div class="badges" id="badges"></div>
+        </div>
+        <div class="hud tr"><div class="verified" id="verified" hidden></div></div>
+        <div class="hud busy" id="busy" hidden><span class="spinner"></span><span id="busyText">Routing…</span></div>
+        <div class="hud err" id="err" hidden></div>
+        <div class="dropmask" id="dropmask"><div>Drop your OBJ or PLY to route it</div></div>
+        <div class="player">
+          <button class="pbtn" id="playBtn" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 5h3v14H7zM14 5h3v14h-3z" fill="currentColor"/></svg></button>
+          <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Route progress">
+          <span class="ptime" id="ptime">0 / 0</span>
+          <div class="seg speed" id="speedSeg" aria-label="Speed">
+            <button data-speed="0.5">½×</button><button data-speed="1" class="on">1×</button><button data-speed="2">2×</button><button data-speed="4">4×</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="panel results" aria-label="Results">
+        <div class="group">
+          <div class="glabel">Mesh</div>
+          <div class="stats" id="meshStats"></div>
+          <div class="hist-wrap"><div class="hist-title">Corners by degree <span class="mute">(<span class="ev">even</span> / <span class="od">odd</span>)</span></div><div class="hist" id="hist"></div></div>
+        </div>
+        <div class="group">
+          <div class="glabel">Route</div>
+          <div class="stats" id="routeStats"></div>
+          <div id="search" class="search" hidden><div class="hist-title">A-trail search: separate strands per merge step</div><svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none"></svg></div>
+          <div class="notes" id="notes"></div>
+        </div>
+        <div class="group">
+          <div class="glabel">Verifier</div>
+          <ul class="checks" id="checks"></ul>
+        </div>
+        <div class="group">
+          <div class="glabel">As a DNA scaffold <span class="mute">(rough estimate)</span></div>
+          <div class="dna">
+            <label>Average edge = <input type="number" id="bp" value="42" min="5" max="500" step="1"> base pairs</label>
+            <div class="dnabar"><div id="dnafill"></div><span class="m13" title="M13mp18 scaffold">M13 · 7,249 nt</span></div>
+            <p id="dnatext" class="mute small"></p>
+          </div>
+        </div>
+        <div class="group exports">
+          <button class="btn ghost sm" id="exJson">⤓ Route JSON</button>
+          <button class="btn ghost sm" id="exObj">⤓ Mesh OBJ</button>
+          <button class="btn ghost sm" id="exPng">⤓ Image</button>
+        </div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="band" id="how">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">06 · How it works</p>
+      <h2>From file to verified strand in seven steps.</h2>
+      <p class="sub">The core is plain JavaScript with no dependencies, about 1,000 lines. It runs in a Web Worker, so the page stays smooth while it computes. Click a step for details.</p>
+    </div>
+    <ol class="pipe reveal" id="pipe">
+      <li data-i="0" class="on"><span class="pi">01</span><b>Read</b><small>OBJ / PLY</small></li>
+      <li data-i="1"><span class="pi">02</span><b>Clean</b><small>weld & fix</small></li>
+      <li data-i="2"><span class="pi">03</span><b>Graph</b><small>edges & degrees</small></li>
+      <li data-i="3"><span class="pi">04</span><b>Corners</b><small>rotation order</small></li>
+      <li data-i="4"><span class="pi">05</span><b>Route</b><small>4 algorithms</small></li>
+      <li data-i="5"><span class="pi">06</span><b>Verify</b><small>independent checks</small></li>
+      <li data-i="6"><span class="pi">07</span><b>Show</b><small>animate & export</small></li>
+    </ol>
+    <div class="pipe-detail reveal" id="pipeDetail" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- BENCHMARKS -->
+<section class="band alt" id="bench">
+  <div class="wrap">
+    <div class="sec-head reveal">
+      <p class="kicker">07 · Results</p>
+      <h2>Tested on the Platonic solids, tori and spheres.</h2>
+      <p class="sub">The numbers below are measured <b>live, in your browser</b>, right now (median of 5 runs). Every route shown passed the verifier. "Length" is the strand length in units of the average edge.</p>
+    </div>
+    <div class="bench-wrap reveal">
+      <div class="scroll-x"><table class="bench" id="benchTable">
+        <thead><tr><th>Mesh</th><th>V</th><th>E</th><th>Odd</th><th>A-trail</th><th>Euler</th><th>Spanning tree</th></tr></thead>
+        <tbody><tr><td colspan="7" class="mute">Measuring…</td></tr></tbody>
+      </table></div>
+      <div class="bench-bars" id="benchBars" aria-label="Strand length relative to the number of edges"></div>
+    </div>
+    <div class="finding reveal">
+      <div class="f-icon">!</div>
+      <div>
+        <h3>A finding: some tori have no A-trail at all</h3>
+        <p>On a triangulated torus with an even number of rings (for example 4×3 or 4×4), WireRoute's search never gets below 2 strands. An <b>exhaustive check of all 2<sup>12</sup> corner choices</b> for the 4×3 torus confirms it: the minimum really is 2, so no A-trail exists. Tori with odd numbers of rings in both directions (3×3, 9×5, 21×9, 31×11) all have one. This check is in the test suite. In Auto mode, WireRoute falls back to a spanning-tree route when this happens.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="band" id="about">
+  <div class="wrap two-col about">
+    <div class="reveal">
+      <p class="kicker">08 · About</p>
+      <h2>What WireRoute is, and isn't.</h2>
+      <ul class="ticks">
+        <li><b>It is</b> a clear, tested implementation of the graph side of wireframe routing: Euler circuits, A-trail search, spanning-tree routes, and a verifier that checks every route independently.</li>
+        <li><b>It is</b> a teaching tool: everything you see is the real computation, not a canned animation.</li>
+        <li class="no"><b>It isn't</b> a DNA design tool. It doesn't produce sequences, helix geometry or staples. For real designs, use <a href="https://dnaforge.org" target="_blank" rel="noopener">DNAforge</a> (Aalto University), which turns meshes into full nucleic-acid designs with several routing methods.</li>
+        <li class="no"><b>It doesn't</b> guarantee an A-trail when one exists: finding one is NP-complete in general, so the search has a time limit and says so when it gives up.</li>
+      </ul>
+    </div>
+    <div class="reveal" style="--d:.1s">
+      <h3>Read more</h3>
+      <ul class="refs">
+        <li>Benson E. et al. <i>DNA rendering of polyhedral meshes at the nanoscale.</i> Nature 523, 441–444 (2015). A-trail scaffold routing.</li>
+        <li>Veneziano R. et al. <i>Designer nanoscale DNA assemblies programmed from the top down.</i> Science 352, 1534 (2016). Spanning-tree routing (DAEDALUS).</li>
+        <li>Elonen A. et al. <i>DNAforge: a design tool for nucleic acid wireframe nanostructures.</i> Nucleic Acids Research (2024).</li>
+        <li>Hierholzer C. <i>Über die Möglichkeit, einen Linienzug ohne Wiederholung und ohne Unterbrechung zu umfahren.</i> Math. Annalen 6 (1873).</li>
+        <li>Euler L. <i>Solutio problematis ad geometriam situs pertinentis.</i> (1736). The bridges of Königsberg.</li>
+      </ul>
+      <details class="faq"><summary>What file formats work?</summary><p>Wavefront OBJ (faces <code>f</code> and line elements <code>l</code>) and PLY (ASCII or binary, faces and edges). Duplicate vertices are welded automatically, and inconsistent face windings are repaired.</p></details>
+      <details class="faq"><summary>Is my file uploaded anywhere?</summary><p>No. The file is read and routed inside your browser tab. Nothing is sent to a server.</p></details>
+      <details class="faq"><summary>How big can a mesh be?</summary><p>Up to 1,000,000 edges. Routes over 60,000 steps are drawn in a lighter style so the page stays smooth. Spanning-tree and Euler routes take time linear in the number of edges. A-trail search is limited to 2.5 seconds.</p></details>
+      <details class="faq"><summary>What do "genus" and "odd corners" mean?</summary><p>Genus counts the holes through a closed surface: a sphere has 0, a torus 1. Odd corners are vertices where an odd number of edges meet. If there are any, no route can use every edge exactly once.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div class="brand small"><span>WireRoute</span></div>
+    <p class="mute">Open source, MIT licence. Built with JavaScript and Three.js. <a href="https://github.com/1sakshm/wireroute" target="_blank" rel="noopener">Source on GitHub</a> · <a href="#top">Back to top ↑</a></p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -40,7 +40,8 @@ export function strandPolylines(positions, normals, edges, circuits, opts = {}) 
   const segment = (s) => {
     const { u, v, dn, L, nrm, side } = frame(s.from, s.to);
     const g = Math.min(gap, 0.3 * L);
-    const o = double ? Math.min(off, 0.22 * L) : 0;
+    const sign = s.off ?? (double ? 1 : 0);
+    const o = sign * Math.min(off, 0.22 * L);
     const up = mul(nrm, lift);
     if (s.type === 'stub') {
       const tip = 0.5 * L - o * 1.05;
@@ -122,22 +123,26 @@ function hsl(h, s, l) {
 export const css = (c) => `rgb(${Math.round(c[0] * 255)},${Math.round(c[1] * 255)},${Math.round(c[2] * 255)})`;
 
 // ---------- big routes ----------
-// Packed step format: Int32Array of [kind, e, from, to] per step (kind 0 = edge, 1 = stub).
+// Packed step format: Int32Array of [kind, e, from, to, side] per step (kind 0 = edge, 1 = stub;
+// side -1/0/1 = which side of a doubled edge this pass runs on).
 export function packCircuits(circuits) {
   return circuits.map((steps) => {
-    const a = new Int32Array(steps.length * 4);
-    steps.forEach((s, i) => { a[i * 4] = s.type === 'stub' ? 1 : 0; a[i * 4 + 1] = s.e; a[i * 4 + 2] = s.from; a[i * 4 + 3] = s.to; });
+    const a = new Int32Array(steps.length * 5);
+    steps.forEach((s, i) => { a[i * 5] = s.type === 'stub' ? 1 : 0; a[i * 5 + 1] = s.e; a[i * 5 + 2] = s.from; a[i * 5 + 3] = s.to; a[i * 5 + 4] = s.off ?? 0; });
     return a;
   });
 }
 export function unpackCircuits(packed) {
   return packed.map((a) => {
-    const out = new Array(a.length / 4);
-    for (let i = 0; i < out.length; i++) out[i] = { type: a[i * 4] ? 'stub' : 'edge', e: a[i * 4 + 1], from: a[i * 4 + 2], to: a[i * 4 + 3] };
+    const out = new Array(a.length / 5);
+    for (let i = 0; i < out.length; i++) {
+      out[i] = { type: a[i * 5] ? 'stub' : 'edge', e: a[i * 5 + 1], from: a[i * 5 + 2], to: a[i * 5 + 3] };
+      if (a[i * 5 + 4]) out[i].off = a[i * 5 + 4];
+    }
     return out;
   });
 }
-export const packedSteps = (packed) => packed.reduce((n, a) => n + a.length / 4, 0);
+export const packedSteps = (packed) => packed.reduce((n, a) => n + a.length / 5, 0);
 
 // Two points per step, written straight into a Float32Array (for routes with 100k+ steps).
 export function fastCenterline(positions, normals, packed, { double = false, meanLen = 1 } = {}) {
@@ -146,18 +151,18 @@ export function fastCenterline(positions, normals, packed, { double = false, mea
   const g0 = 0.17 * meanLen, o0 = 0.075 * meanLen;
   let k = 0;
   for (const a of packed) {
-    for (let i = 0; i < a.length; i += 4) {
-      const stub = a[i] === 1, from = a[i + 2], to = a[i + 3];
+    for (let i = 0; i < a.length; i += 5) {
+      const stub = a[i] === 1, from = a[i + 2], to = a[i + 3], side = a[i + 4] || (double ? 1 : 0);
       const u = positions[from], v = positions[to], nu = normals[from], nv = normals[to];
       let dx = v[0] - u[0], dy = v[1] - u[1], dz = v[2] - u[2];
       const L = Math.hypot(dx, dy, dz) || 1;
       dx /= L; dy /= L; dz /= L;
       let sx = 0, sy = 0, sz = 0;
-      if (double) {
+      if (side) {
         const nx = nu[0] + nv[0], ny = nu[1] + nv[1], nz = nu[2] + nv[2];
         sx = dy * nz - dz * ny; sy = dz * nx - dx * nz; sz = dx * ny - dy * nx;
         const sl = Math.hypot(sx, sy, sz) || 1;
-        const o = Math.min(o0, 0.22 * L) / sl;
+        const o = (side * Math.min(o0, 0.22 * L)) / sl;
         sx *= o; sy *= o; sz *= o;
       }
       const g = Math.min(g0, 0.3 * L);

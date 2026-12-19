@@ -1,5 +1,5 @@
 // 2D explainer diagrams. Every route drawn here is computed by the same core code the 3D tool uses.
-import { buildGraph, graphStats, planarRotation, eulerCircuit, findATrail, spanningTreeRoute, cyclesForPhase, routeMetrics } from './core/index.js';
+import { buildGraph, graphStats, planarRotation, eulerCircuit, findATrail, spanningTreeRoute, cyclesForPhase, routeMetrics, eulerize, expandGraph } from './core/index.js';
 import { strandPolylines, pointAt, strandHue, css } from './geometry.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -49,7 +49,20 @@ export function planarSolve(g, method, opts = {}) {
   if (method === 'euler') res = eulerCircuit(graph, stats, opts.start ?? 0);
   else if (method === 'atrail') res = findATrail(graph, stats, rotInfo, { timeLimit: 200 });
   else if (method === 'spanning') res = spanningTreeRoute(graph, stats, rotInfo, { tree: opts.tree || 'bfs' });
-  else if (method === 'cycles') {
+  else if (method === 'eulerized') {
+    const eu = eulerize(graph, stats);
+    const X = expandGraph(graph, rotInfo, eu.dup);
+    const r = findATrail(X.graph, { ...stats, odd: 0, oddVertices: [], eulerian: true }, X.rotInfo, { timeLimit: 300 });
+    res = r.ok ? {
+      ok: true,
+      inTree: eu.dup,
+      circuits: r.circuits.map((st) => st.map((x) => {
+        const e = X.origOf[x.e];
+        const off = eu.dup[e] ? (X.isCopy[x.e] ? -1 : 1) * (x.from === graph.edges[e].a ? 1 : -1) : 0;
+        return { type: 'edge', e, from: x.from, to: x.to, off };
+      })),
+    } : r;
+  } else if (method === 'cycles') {
     // pick the corner choice that gives the most separate strands, to show the starting point
     let best = null;
     for (let m = 0; m < 1 << graph.n; m++) {
@@ -60,13 +73,13 @@ export function planarSolve(g, method, opts = {}) {
     res = { ok: true, circuits: best };
   }
   const normals = positions.map(() => [0, 0, 1]);
-  const polys = res.ok ? strandPolylines(positions, normals, g.edges, res.circuits, { double: method === 'spanning', gap: opts.gap ?? 0.2, offset: opts.offset ?? 0.085, lift: 0, cornerSamples: 10 }) : [];
+  const polys = res.ok ? strandPolylines(positions, normals, g.edges, res.circuits, { double: method === "spanning", gap: opts.gap ?? 0.2, offset: opts.offset ?? 0.085, lift: 0, cornerSamples: 10 }) : [];
   const metrics = res.ok ? routeMetrics(graph, rotInfo, res.circuits) : null;
   // corners where the route turns to a non-neighbouring edge (a crossing at degree 4)
   const crossings = [];
   if (res.ok) for (const steps of res.circuits) for (let k = 0; k < steps.length; k++) {
     const s = steps[k], t = steps[(k + 1) % steps.length];
-    if (s.type !== 'edge' || t.type !== 'edge') continue;
+    if (s.type !== 'edge' || t.type !== 'edge' || s.e === t.e) continue;
     const v = s.to, d = rotInfo.rot[v].length;
     const diff = (rotInfo.posOf(v, s.e) - rotInfo.posOf(v, t.e) + d) % d;
     if (d > 2 && diff !== 1 && diff !== d - 1) crossings.push(v);
@@ -146,10 +159,11 @@ export function initStepper() {
   const svg = document.getElementById('stepSvg');
   if (!svg) return;
   const g = PLANAR.cube();
-  const solved = planarSolve(g, 'spanning');
+  const solved = planarSolve(g, 'eulerized');
   const counter = document.getElementById('stepCount');
   const total = solved.metrics.traversals;
   const d = drawGraph(svg, g, solved, {
+    showTree: true,
     duration: 6500,
     onProgress: (t) => { if (counter) counter.textContent = `${Math.round(t * total)} / ${total} edge passes`; },
   });
@@ -172,7 +186,7 @@ export function initStepper() {
 export function initDegreeDemo() {
   const pairs = [
     ['degOcta', PLANAR.octahedron(), 'atrail', 'degOctaCount'],
-    ['degCube', PLANAR.cube(), 'spanning', 'degCubeCount'],
+    ['degCube', PLANAR.cube(), 'eulerized', 'degCubeCount'],
   ];
   const players = pairs.map(([id, g, m, cid]) => {
     const svg = document.getElementById(id);
@@ -180,7 +194,7 @@ export function initDegreeDemo() {
     const s = planarSolve(g, m);
     const c = document.getElementById(cid);
     const E = s.stats.E;
-    return drawGraph(svg, g, s, { duration: m === 'spanning' ? 7000 : 4600, onProgress: (t) => { if (c) c.textContent = `${Math.round(t * s.metrics.traversals)} passes · ${E} edges`; } });
+    return drawGraph(svg, g, s, { showTree: m === 'eulerized', duration: m === 'eulerized' ? 5600 : 4600, onProgress: (t) => { if (c) c.textContent = `${Math.round(t * s.metrics.traversals)} passes · ${E} edges`; } });
   });
   const replay = () => players.forEach((p) => p && p.play());
   document.getElementById('degReplay')?.addEventListener('click', replay);
@@ -195,6 +209,7 @@ export function initMethodCards() {
     ['mEuler', PLANAR.octahedron(), 'euler', { showCrossings: true }],
     ['mSpan', PLANAR.cube(), 'spanning', { showTree: true }],
     ['mCycles', PLANAR.octahedron(), 'cycles', {}],
+    ['mDouble', PLANAR.cube(), 'eulerized', { showTree: true }],
   ];
   for (const [id, g, m, o] of cfg) {
     const svg = document.getElementById(id);
@@ -209,7 +224,7 @@ export function initMethodCards() {
     const stat = card?.querySelector('[data-stat]');
     if (stat) {
       const strands = s.polys.length;
-      stat.textContent = m === 'euler' ? `${s.crossings.length} corner crossing${s.crossings.length === 1 ? '' : 's'} in this run` : m === 'cycles' ? `${strands} separate strands` : m === 'spanning' ? `${s.metrics.traversals} passes for ${s.stats.E} edges` : `${s.metrics.traversals} passes, 0 crossings`;
+      stat.textContent = m === 'euler' ? `${s.crossings.length} corner crossing${s.crossings.length === 1 ? '' : 's'} in this run` : m === 'cycles' ? `${strands} separate strands` : m === 'spanning' || m === 'eulerized' ? `${s.metrics.traversals} passes for ${s.stats.E} edges` : `${s.metrics.traversals} passes, 0 crossings`;
     }
     onVisible(svg, () => p.play());
     card?.addEventListener('mouseenter', () => p.play());

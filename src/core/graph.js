@@ -94,7 +94,7 @@ export function graphStats(graph, extra = {}) {
 }
 
 // Slot lookup: position of edge e in rot[v], stored per edge end.
-function makePosOf(graph, rot) {
+export function makePosOf(graph, rot) {
   const E = graph.edges.length;
   const posA = new Int32Array(E), posB = new Int32Array(E);
   for (let v = 0; v < rot.length; v++) {

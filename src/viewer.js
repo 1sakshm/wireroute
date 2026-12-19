@@ -126,7 +126,7 @@ export class Viewer {
 
     // odd-degree corners
     const odd = (stats.oddVertices || []).slice(0, 20000);
-    const r = this.meanLen * 0.055;
+    const r = this.meanLen * 0.04;
     const sg = new THREE.SphereGeometry(r, 16, 12);
     this.oddDots = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ color: 0xff4d8d }), Math.max(1, odd.length));
     const mtx = new THREE.Matrix4();
@@ -201,9 +201,10 @@ export class Viewer {
     this.routeGroup.add(this.heads);
 
     // spanning tree overlay
-    if (result.inTree) {
+    const overlay = result.inTree || result.doubledEdges;
+    if (overlay) {
       const tp = [];
-      edges.forEach(([a, b], i) => { if (result.inTree[i]) tp.push(...positions[a], ...positions[b]); });
+      edges.forEach(([a, b], i) => { if (overlay[i]) tp.push(...positions[a], ...positions[b]); });
       const tg = new LineSegmentsGeometry();
       tg.setPositions(tp);
       this.treeLines = new LineSegments2(tg, new LineMaterial({ color: 0xffd166, linewidth: 1.6, transparent: true, opacity: 0.85 }));
@@ -232,9 +233,10 @@ export class Viewer {
     const hg = new THREE.SphereGeometry((1.6 / this.scale) * 0.025, 16, 12);
     this.heads = new THREE.InstancedMesh(hg, new THREE.MeshBasicMaterial({ color: 0xffffff }), 1);
     this.routeGroup.add(this.heads);
-    if (result.inTree) {
+    const overlay = result.inTree || result.doubledEdges;
+    if (overlay) {
       const tp = [];
-      this.data.edges.forEach(([a, b], i) => { if (result.inTree[i]) tp.push(...this.data.positions[a], ...this.data.positions[b]); });
+      this.data.edges.forEach(([a, b], i) => { if (overlay[i]) tp.push(...this.data.positions[a], ...this.data.positions[b]); });
       const tg = new THREE.BufferGeometry();
       tg.setAttribute('position', new THREE.Float32BufferAttribute(tp, 3));
       this.treeLines = new THREE.LineSegments(tg, new THREE.LineBasicMaterial({ color: 0xffd166, transparent: true, opacity: 0.8 }));

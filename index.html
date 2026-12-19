@@ -48,7 +48,7 @@
       <a class="btn ghost" href="#idea">Explain it in 60 seconds</a>
     </div>
     <ul class="facts">
-      <li><b>4</b><span>routing methods</span></li>
+      <li><b>5</b><span>routing methods</span></li>
       <li><b>9</b><span>built-in meshes, plus your own OBJ / PLY</span></li>
       <li><b>100%</b><span>of routes checked by an independent verifier</span></li>
     </ul>
@@ -84,7 +84,7 @@
       </div>
       <div class="step-stage">
         <svg id="stepSvg" role="img" aria-label="A cube drawn flat, then its edge graph with corner degrees, then a single strand tracing every edge"></svg>
-        <div class="step-note"><span id="stepCount">0 / 24 edge passes</span><span class="mute">Every corner of a cube has 3 edges, an odd number, so the strand has to run along each edge twice. You'll see why below.</span></div>
+        <div class="step-note"><span id="stepCount">0 / 16 edge passes</span><span class="mute">Every corner of a cube has 3 edges, an odd number, so some edges have to be run along twice. WireRoute doubles the fewest it can (the brighter pairs). You'll see why below.</span></div>
       </div>
     </div>
   </div>
@@ -134,10 +134,10 @@
         </figcaption>
       </figure>
       <figure class="deg-card reveal" style="--d:.1s">
-        <svg id="degCube" role="img" aria-label="Cube graph, every corner degree 3, the strand runs along each edge twice"></svg>
+        <svg id="degCube" role="img" aria-label="Cube graph, every corner degree 3, four edges are doubled and the strand uses each of those twice"></svg>
         <figcaption>
           <span class="tagline odd">All corners odd (3)</span>
-          <b>Cube: each edge twice</b>
+          <b>Cube: 4 edges must be used twice</b>
           <span class="count" id="degCubeCount">0 passes · 12 edges</span>
         </figcaption>
       </figure>
@@ -151,7 +151,7 @@
   <div class="wrap">
     <div class="sec-head reveal">
       <p class="kicker">04 · Four ways to route</p>
-      <h2>WireRoute has four routers. <em>Auto</em> picks the best one for your mesh.</h2>
+      <h2>WireRoute has five routers. <em>Auto</em> picks the best one for your mesh.</h2>
       <p class="sub">Each card shows a real route computed by the same code as the 3D tool. Hover over a card to replay it.</p>
     </div>
     <div class="mcards">
@@ -161,6 +161,15 @@
           <div class="mtop"><h3>A-trail</h3><span class="badge good">best when possible</span></div>
           <p>Uses every edge once <b>and never crosses itself at a corner</b>: at each corner it turns onto a neighbouring edge. That matters for DNA, because strands can't pass through each other.</p>
           <dl><dt>Needs</dt><dd>all corners even, a proper surface</dd><dt>Edge passes</dt><dd>×1</dd><dt>Known from</dt><dd>Benson et al., <i>Nature</i> 2015</dd></dl>
+          <p class="mstat" data-stat></p>
+        </div>
+      </article>
+      <article class="mcard reveal" style="--d:.03s">
+        <svg id="mDouble" role="img" aria-label="Cube with four edges doubled and an A-trail through all of them"></svg>
+        <div class="mbody">
+          <div class="mtop"><h3>A-trail + doubled edges</h3><span class="badge good">odd corners</span></div>
+          <p>When corners are odd, pair them up along the <b>shortest paths</b> (a minimum matching) and double those edges. Now every corner is even, so an A-trail exists, using far less strand than a spanning tree. This is DNAforge's approach.</p>
+          <dl><dt>Needs</dt><dd>one connected piece</dd><dt>Edge passes</dt><dd>×1, a few ×2</dd><dt>Known from</dt><dd>route inspection; DNAforge (2024)</dd></dl>
           <p class="mstat" data-stat></p>
         </div>
       </article>
@@ -221,6 +230,8 @@
         <div class="group">
           <div class="glabel"><i>1</i> Pick a mesh</div>
           <div class="shapes" id="shapes" role="radiogroup" aria-label="Built-in meshes"></div>
+          <div class="subl">DNAforge's own example meshes</div>
+          <div class="shapes" id="examples" role="radiogroup" aria-label="DNAforge example meshes"></div>
           <label class="drop" id="drop">
             <input type="file" id="file" accept=".obj,.ply">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0l-5 5m5-5l5 5M4 20h16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
@@ -246,7 +257,7 @@
             <label><input type="checkbox" data-show="faces" checked><span>Faces</span></label>
             <label><input type="checkbox" data-show="wire" checked><span>Edges</span></label>
             <label><input type="checkbox" data-show="odd" checked><span>Odd corners</span></label>
-            <label><input type="checkbox" data-show="tree"><span>Spanning tree</span></label>
+            <label><input type="checkbox" data-show="tree"><span id="overlayLabel">Spanning tree</span></label>
             <label><input type="checkbox" id="autorot" checked><span>Auto-rotate</span></label>
           </div>
         </div>
@@ -289,11 +300,17 @@
           <ul class="checks" id="checks"></ul>
         </div>
         <div class="group">
-          <div class="glabel">As a DNA scaffold <span class="mute">(rough estimate)</span></div>
+          <div class="glabel">Could it be built in DNA?</div>
           <div class="dna">
-            <label>Average edge = <input type="number" id="bp" value="42" min="5" max="500" step="1"> base pairs</label>
-            <div class="dnabar"><div id="dnafill"></div><span class="m13" title="M13mp18 scaffold">M13 · 7,249 nt</span></div>
-            <p id="dnatext" class="mute small"></p>
+            <div class="dnaform">
+              <label>Scale <input type="number" id="scale" value="10" min="0.1" max="10000" step="0.1"> nm per mesh unit</label>
+              <label>Every edge at least <input type="number" id="minbp" value="21" min="1" max="500" step="1"> bp</label>
+              <label>Scaffold <select id="scaffold"></select></label>
+            </div>
+            <div class="dnabar"><div id="dnafill"></div><span class="m13">scaffold</span></div>
+            <p id="dnatext" class="small"></p>
+            <div id="dnacmp" class="dnacmp"></div>
+            <p class="mute small">Each pass along an edge is one double helix: 0.332 nm per base pair, stopped short of each corner by 1 nm / tan(θ/2) so helices don't collide (DNAforge's cylinder model). The scale starts with the average edge at about 42 bp.</p>
           </div>
         </div>
         <div class="group exports">
@@ -319,7 +336,7 @@
       <li data-i="1"><span class="pi">02</span><b>Clean</b><small>weld & fix</small></li>
       <li data-i="2"><span class="pi">03</span><b>Graph</b><small>edges & degrees</small></li>
       <li data-i="3"><span class="pi">04</span><b>Corners</b><small>rotation order</small></li>
-      <li data-i="4"><span class="pi">05</span><b>Route</b><small>4 algorithms</small></li>
+      <li data-i="4"><span class="pi">05</span><b>Route</b><small>5 algorithms</small></li>
       <li data-i="5"><span class="pi">06</span><b>Verify</b><small>independent checks</small></li>
       <li data-i="6"><span class="pi">07</span><b>Show</b><small>animate & export</small></li>
     </ol>
@@ -337,16 +354,27 @@
     </div>
     <div class="bench-wrap reveal">
       <div class="scroll-x"><table class="bench" id="benchTable">
-        <thead><tr><th>Mesh</th><th>V</th><th>E</th><th>Odd</th><th>A-trail</th><th>Euler</th><th>Spanning tree</th></tr></thead>
+        <thead><tr><th>Mesh</th><th>V</th><th>E</th><th>Odd</th><th>A-trail</th><th>A-trail + doubled</th><th>Spanning tree</th></tr></thead>
         <tbody><tr><td colspan="7" class="mute">Measuring…</td></tr></tbody>
       </table></div>
       <div class="bench-bars" id="benchBars" aria-label="Strand length relative to the number of edges"></div>
     </div>
+
+    <div class="sec-head reveal df-head">
+      <h3>DNAforge's own example meshes, as DNA</h3>
+      <p class="sub">The 10 meshes that ship with DNAforge, routed by WireRoute and checked against the DNA rules: every edge at least 21 bp, and the whole route in one M13mp18 scaffold (7,249 nt). Each mesh is scaled so its average edge is about 42 bp. "Buildable" is the range of scales, in nm per mesh unit, where both rules hold.</p>
+    </div>
+    <div class="scroll-x reveal"><table class="bench" id="dfTable">
+      <thead><tr><th>Mesh</th><th>E</th><th>Odd</th><th>A-trail</th><th>A-trail + doubled</th><th>Spanning tree</th></tr></thead>
+      <tbody><tr><td colspan="6" class="mute">Measuring…</td></tr></tbody>
+    </table></div>
+    <p class="mute small reveal" style="margin-top:10px">These are WireRoute's numbers under its own simplified model, not DNAforge's output: DNAforge also adds corner linkers and relaxes the structure. Meshes copied from DNAforge under its MIT licence.</p>
     <div class="finding reveal">
       <div class="f-icon">!</div>
       <div>
         <h3>A finding: some tori have no A-trail at all</h3>
         <p>On a triangulated torus with an even number of rings (for example 4×3 or 4×4), WireRoute's search never gets below 2 strands. An <b>exhaustive check of all 2<sup>12</sup> corner choices</b> for the 4×3 torus confirms it: the minimum really is 2, so no A-trail exists. Tori with odd numbers of rings in both directions (3×3, 9×5, 21×9, 31×11) all have one. This check is in the test suite. In Auto mode, WireRoute falls back to a spanning-tree route when this happens.</p>
+        <p style="margin-top:10px"><b>And the rules change which route wins.</b> On DNAforge's 4×4×4 lattice, a spanning-tree route needs 10,560 nt at the default scale and does not fit in M13; doubling 24 edges instead (with an Euler circuit, since the lattice has no faces to fix the corner order) needs 6,120 nt and fits. On the bunny, no scale satisfies both rules for any method: its shortest edges and sharpest corners fail the 21 bp rule before the scaffold runs out.</p>
       </div>
     </div>
   </div>
@@ -362,6 +390,7 @@
         <li><b>It is</b> a clear, tested implementation of the graph side of wireframe routing: Euler circuits, A-trail search, spanning-tree routes, and a verifier that checks every route independently.</li>
         <li><b>It is</b> a teaching tool: everything you see is the real computation, not a canned animation.</li>
         <li class="no"><b>It isn't</b> a DNA design tool. It doesn't produce sequences, helix geometry or staples. For real designs, use <a href="https://dnaforge.org" target="_blank" rel="noopener">DNAforge</a> (Aalto University), which turns meshes into full nucleic-acid designs with several routing methods.</li>
+        <li><b>How it relates to DNAforge:</b> WireRoute's spanning-tree route matches DNAforge's ST-DNA idea (Veneziano et al. 2016), and its doubled-edge A-trail follows DNAforge's AT-DNA (Benson et al. 2015): pair odd corners by a minimum matching, double those edges, then search. DNAforge searches by backtracking over corner choices; WireRoute flips corners where two strands meet. DNAforge also has cycle covers and RNA routings with kissing loops, which WireRoute doesn't.</li>
         <li class="no"><b>It doesn't</b> guarantee an A-trail when one exists: finding one is NP-complete in general, so the search has a time limit and says so when it gives up.</li>
       </ul>
     </div>
